@@ -4,12 +4,12 @@ from PIL import Image
 import edge_tts
 out=Path("output"); out.mkdir(exist_ok=True)
 topic=os.getenv("TOPIC","आज की कहानी"); story=os.getenv("STORY","").strip()
-kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16")
+kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16"); creative_prompt=os.getenv("PROMPT","").strip()
 photo_paths=[p.strip() for p in os.getenv("PHOTO_PATHS","").split(",") if p.strip()]
 templates={"Story":"एक साधारण इंसान के जीवन में एक चुनौती आई। उसने हार मानने के बजाय एक छोटा कदम उठाया। रास्ते में मुश्किलें आईं, लेकिन उसने सीखते हुए आगे बढ़ना जारी रखा। आखिरकार उसकी मेहनत ने उसे नई उम्मीद और सफलता दी।","Motivational":"सपने तभी पूरे होते हैं जब हम आज से शुरुआत करते हैं। छोटी कोशिश भी बड़ा बदलाव ला सकती है। असफलता से सीखें और हर दिन आगे बढ़ें। खुद पर भरोसा रखें, आपकी मेहनत एक दिन रंग लाएगी।","Kids":"एक छोटे से गाँव में एक जिज्ञासु बच्चा रहता था। एक दिन उसे एक अनोखी चीज मिली। उसने समझदारी और दयालुता से समस्या हल की। उस दिन उसने सीखा कि ज्ञान और मदद करने का भाव सबसे बड़ा खजाना है।","News":"इस विषय पर जानकारी साझा करने से पहले विश्वसनीय स्रोतों से तथ्यों की पुष्टि जरूरी है। उपलब्ध जानकारी को सरल भाषा में समझें। अपुष्ट दावों और अफवाहों से बचें। नई जानकारी मिलने पर अपडेट करें।","Business":"हर सफल बिजनेस किसी ग्राहक की असली जरूरत समझने से शुरू होता है। पहले छोटे स्तर पर शुरुआत करें और ग्राहकों की प्रतिक्रिया सुनें। खर्च और कमाई का हिसाब रखें। भरोसेमंद सेवा दें और धीरे-धीरे आगे बढ़ें।"}
 if not story:
     prompts={"Hindi":"हिंदी में","English":"in English","Hinglish":"natural Hinglish (Hindi in Roman script)","Gujarati":"ગુજરાતીમાં"}
-    prompt=f"Write an original, engaging short voiceover script for a 30-45 second social media reel. Topic: {topic}. Type: {kind}. Language: {prompts.get(lang,'Hindi में')}. Make it coherent with a strong opening hook, a clear middle, and a memorable ending. Use 6 to 8 short spoken sentences. Return only the script, no title, labels, markdown, or scene directions."
+    prompt=f"Write an original, engaging short voiceover script for a 30-45 second social media reel. Topic: {topic}. Creator instructions: {creative_prompt or "Use your creative judgment."}. Type: {kind}. Language: {prompts.get(lang,'Hindi में')}. Make it coherent with a strong opening hook, a clear middle, and a memorable ending. Use 6 to 8 short spoken sentences. Return only the script, no title, labels, markdown, or scene directions."
     try:
         response=requests.get("https://text.pollinations.ai/"+requests.utils.quote(prompt,safe=""),timeout=90); response.raise_for_status()
         generated=response.text.strip()
@@ -34,7 +34,7 @@ for i,line in enumerate(sentences[:12],1):
         with Image.open(src) as photo:
             photo.convert("RGB").save(img,quality=94)
     else:
-        prompt=f"Indian 3D animated cartoon cinematic scene illustrating {line}, colorful, expressive characters, no text, no watermark"
+        prompt=f"Create a visual for this social media reel. Overall creator prompt: {creative_prompt or \"Indian cinematic 3D animated cartoon style\"}. Scene: {line}. Colorful, expressive, coherent visuals, no text, no watermark"
         url="https://image.pollinations.ai/prompt/"+requests.utils.quote(prompt,safe="")+f"?width=768&height=1365&seed={700+i}&nologo=true"
         response=requests.get(url,timeout=150); response.raise_for_status(); img.write_bytes(response.content); Image.open(img).verify()
     images.append(img)
