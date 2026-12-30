@@ -1,0 +1,37 @@
+name: Reel Request
+description: Request a reel without using the web form.
+title: "[REEL] "
+labels: ["reel-request"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic / Title
+      placeholder: "Reel topic"
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: Story (खाली छोड़ें तो Auto Story)
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Video Type
+      options: [Story, Motivational, Kids, News, Business]
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Hindi, English, Hinglish, Gujarati]
+    validations:
+      required: true
+  - type: dropdown
+    id: aspect
+    attributes:
+      label: Format
+      options: ["9:16", "16:9"]
+    validations:
+      required: true
