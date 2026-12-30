@@ -1,7 +1,50 @@
 const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const headers=token=>({Accept:"application/vnd.github+json",Authorization:`Bearer ${token}`,"X-GitHub-Api-Version":"2022-11-28"});
+async function api(url,token,options={}){const r=await fetch(url,{...options,headers:{...headers(token),...(options.headers||{})}});if(!r.ok)throw Error("GitHub API "+r.status+": "+(await r.text()).slice(0,350));return r.status===204?null:r.json()}
+function showResult(url){$("result").hidden=false;$("video").src=url;$("download").href=url;$("result").scrollIntoView({behavior:"smooth",block:"start"})}
+async function waitForReel(owner,repo,token,startedAt){
+ const base=`https://api.github.com/repos/${owner}/${repo}`;
+ for(let i=0;i<75;i++){
+  $("status").textContent=`Reel बन रही है… GitHub पर जाँच ${i+1}/75`;
+  const data=await api(base+"/actions/runs?per_page=20",token);
+  const run=(data.workflow_runs||[]).find(x=>x.event==="workflow_dispatch"&&Date.parse(x.created_at)>=startedAt-60000&&x.path?.endsWith("/reel.yml"));
+  if(run){
+   if(run.status==="completed"){
+    if(run.conclusion!=="success")throw Error("GitHub workflow "+run.conclusion+" हुआ। GitHub Actions में लॉग देखें।");
+    const release=await api(base+"/releases/tags/reel-"+run.id,token);
+    const video=(release.assets||[]).find(x=>x.name==="sonex-reel.mp4");
+    if(!video)throw Error("Workflow पूरा हुआ, लेकिन MP4 release में नहीं मिली।");
+    $("status").textContent="आपकी Reel तैयार है!";
+    showResult(video.browser_download_url);
+    return;
+   }
+  }
+  await sleep(8000);
+ }
+ throw Error("10 मिनट में Reel तैयार नहीं हुई। GitHub Actions में status देखें।");
+}
 $("storyMode").addEventListener("change",()=>{$("storyLabel").hidden=$("storyMode").value!=="manual";$("story").required=$("storyMode").value==="manual"});
-$("reel").addEventListener("submit",async e=>{e.preventDefault();const files=[...$("photos").files];if(!files.length||files.length>5){$("status").textContent="1 से 5 फोटो चुनें।";return}if(files.some(f=>f.size>5*1024*1024)){ $("status").textContent="हर फोटो 5 MB से छोटी होनी चाहिए।";return}
-const owner=$("owner").value.trim(),repo=$("repo").value.trim(),token=$("token").value.trim();$("submit").disabled=true;
-try{$("status").textContent="फोटो GitHub पर सुरक्षित रूप से अपलोड हो रही हैं…";const paths=[];
-for(let i=0;i<files.length;i++){const f=files[i],ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");const path=`uploads/reel-${Date.now()}-${i}.${ext}`;const b64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(",")[1]);r.onerror=reject;r.readAsDataURL(f)});const up=await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`,{method:"PUT",headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${token}`,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({message:"Upload user reel photos",content:b64,branch:"main"})});if(!up.ok)throw Error("Photo upload failed ("+up.status+"): "+await up.text());paths.push(path)}
-$("status").textContent="फोटो अपलोड हो गईं। Reel बन रही है…";const r=await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/reel.yml/dispatches`,{method:"POST",headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${token}`,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{topic:$("topic").value,story:$("storyMode").value==="manual"?$("story").value:"",kind:$("kind").value,language:$("language").value,aspect:$("aspect").value,photo_paths:paths.join(",")}})});if(!r.ok)throw Error("Workflow request failed ("+r.status+"): "+await r.text());$("status").textContent="Request स्वीकार हो गई! GitHub Actions में progress देखें। पूरा होने पर Releases में MP4 मिलेगी।";$("token").value=""}catch(err){$("status").textContent="Error: "+err.message}finally{$("submit").disabled=false}});
+$("reel").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const files=[...$("photos").files];
+ if(!files.length||files.length>5){$("status").textContent="1 से 5 फोटो चुनें।";return}
+ if(files.some(f=>f.size>5*1024*1024)){$("status").textContent="हर फोटो 5 MB से छोटी होनी चाहिए।";return}
+ const owner=$("owner").value.trim(),repo=$("repo").value.trim(),token=$("token").value.trim();
+ $("submit").disabled=true;$("result").hidden=true;
+ try{
+  $("status").textContent="फोटो GitHub पर अपलोड हो रही हैं…";const paths=[];
+  for(let i=0;i<files.length;i++){
+   const f=files[i],ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+   const path=`uploads/reel-${Date.now()}-${i}.${ext}`;
+   const b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=reject;reader.readAsDataURL(f)});
+   await api(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`,token,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Upload reel photos",content:b64,branch:"main"})});
+   paths.push(path);
+  }
+  const startedAt=Date.now();
+  $("status").textContent="Request भेजी जा रही है…";
+  await api(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/reel.yml/dispatches`,token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{topic:$("topic").value,story:$("storyMode").value==="manual"?$("story").value:"",kind:$("kind").value,language:$("language").value,aspect:$("aspect").value,photo_paths:paths.join(",")}})});
+  await waitForReel(owner,repo,token,startedAt);
+ }catch(err){$("status").textContent="Error: "+err.message}
+ finally{$("token").value="";$("submit").disabled=false}
+});
