@@ -7,6 +7,7 @@ on:
       kind: {description: "Type", required: true, type: choice, options: [Story, Motivational, Kids, News, Business]}
       language: {description: "Language", required: true, type: choice, options: [Hindi, English, Hinglish, Gujarati]}
       aspect: {description: "Aspect", required: true, type: choice, options: ["9:16", "16:9"]}
+      photo_paths: {description: "Comma-separated uploaded photo paths", required: false, type: string}
   issues:
     types: [opened]
 permissions:
@@ -38,6 +39,7 @@ jobs:
           INPUT_KIND: ${{ inputs.kind }}
           INPUT_LANGUAGE: ${{ inputs.language }}
           INPUT_ASPECT: ${{ inputs.aspect }}
+          INPUT_PHOTO_PATHS: ${{ inputs.photo_paths }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
         run: python scripts/read_request.py
@@ -48,6 +50,7 @@ jobs:
           KIND: ${{ steps.request.outputs.kind }}
           LANGUAGE: ${{ steps.request.outputs.language }}
           ASPECT: ${{ steps.request.outputs.aspect }}
+          PHOTO_PATHS: ${{ steps.request.outputs.photo_paths }}
         run: python scripts/generate_reel.py
       - name: Publish GitHub Release
         env:
