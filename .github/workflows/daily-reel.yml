@@ -1,0 +1,17 @@
+name: Daily Reel Schedule
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * *"
+permissions:
+  actions: write
+  contents: read
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger daily reel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run reel.yml --repo "$GH_REPO" -f topic="आज का प्रेरणादायक विचार" -f story="हर दिन एक नया अवसर है। छोटे कदम लगातार उठाइए और अपने लक्ष्य की ओर बढ़ते रहिए।" -f kind=Motivational -f language=Hindi -f aspect=9:16
