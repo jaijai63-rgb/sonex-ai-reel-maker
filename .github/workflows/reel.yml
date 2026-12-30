@@ -9,6 +9,7 @@ on:
       aspect: {description: "Aspect", required: true, type: choice, options: ["9:16", "16:9"]}
       photo_paths: {description: "Comma-separated uploaded photo paths", required: false, type: string}
       prompt: {description: "Optional creative prompt / instructions", required: false, type: string}
+      voice: {description: "Voiceover voice", required: false, type: choice, options: [female, male]}
   issues:
     types: [opened]
 permissions:
@@ -42,6 +43,7 @@ jobs:
           INPUT_ASPECT: ${{ inputs.aspect }}
           INPUT_PHOTO_PATHS: ${{ inputs.photo_paths }}
           INPUT_PROMPT: ${{ inputs.prompt }}
+          INPUT_VOICE: ${{ inputs.voice }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
         run: python scripts/read_request.py
@@ -54,6 +56,7 @@ jobs:
           ASPECT: ${{ steps.request.outputs.aspect }}
           PHOTO_PATHS: ${{ steps.request.outputs.photo_paths }}
           PROMPT: ${{ steps.request.outputs.prompt }}
+          VOICE: ${{ steps.request.outputs.voice }}
         run: python scripts/generate_reel.py
       - name: Publish GitHub Release
         env:
