@@ -107,7 +107,7 @@ with (out/"audio.txt").open("w") as f:
 voice=out/"voice.mp3"; run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(out/"audio.txt"),"-c","copy",str(voice)])
 def ts(x):
     ms=round(x*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000); return f"{h:02}:{m:02}:{s:02},{ms:03}"
-cur=0; subs=[]; ass_events=[]
+w,h=(1080,1920) if aspect=="9:16" else (1920,1080)\ncur=0; subs=[]; ass_events=[]
 def ass_time(x):
     total=round(x*100); hh,rem=divmod(total,360000); mm,rem=divmod(rem,6000); ss,cc=divmod(rem,100)
     return f"{hh}:{mm:02}:{ss:02}.{cc:02}"
