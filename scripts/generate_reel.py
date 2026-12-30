@@ -87,7 +87,7 @@ for i,(line,d) in enumerate(zip(sentences[:12],durations),1):
 (out/"subtitles.srt").write_text("\n".join(subs),encoding="utf8")
 (out/"script.txt").write_text(topic+"\n\n"+"\n".join(sentences),encoding="utf8")
 w,h=(1080,1920) if aspect=="9:16" else (1920,1080)
-vf=f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},zoompan=z='min(zoom+0.0015,1.12)':d=1:s={w}x{h}:fps=30,subtitles=output/subtitles.srt:force_style='FontName=DejaVu Sans,FontSize=18,Outline=2,Alignment=2,MarginV=100'"
+vf=f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},zoompan=z='min(zoom+0.0015,1.12)':d=1:s={w}x{h}:fps=30,subtitles=output/subtitles.srt:force_style='FontName=Noto Sans Devanagari,FontSize=18,Outline=2,Alignment=2,MarginV=100'"
 video=out/"sonex-reel.mp4"
 run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(out/"frames.txt"),"-i",str(voice),"-vf",vf,"-map","0:v","-map","1:a","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-shortest",str(video)])
 Image.open(images[0]).convert("RGB").save(out/"thumbnail.png")
