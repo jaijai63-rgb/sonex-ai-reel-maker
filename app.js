@@ -44,7 +44,7 @@ $("reel").addEventListener("submit",async e=>{
   }
   const startedAt=Date.now();
   $("status").textContent="Request भेजी जा रही है…";
-  await api(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/reel.yml/dispatches`,token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{topic:$("topic").value,story:$("storyMode").value==="manual"?$("story").value:"",kind:$("kind").value,language:$("language").value,aspect:$("aspect").value,photo_paths:paths.join(",")}})});
+  await api(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/reel.yml/dispatches`,token,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:"main",inputs:{topic:$("topic").value,story:$("storyMode").value==="manual"?$("story").value:"",kind:$("kind").value,language:$("language").value,aspect:$("aspect").value,photo_paths:paths.join(","),prompt:$("prompt").value.trim()}})});
   await waitForReel(owner,repo,token,startedAt);
  }catch(err){$("status").textContent="Error: "+err.message}
  finally{$("token").value="";$("submit").disabled=false}
