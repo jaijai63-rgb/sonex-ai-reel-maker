@@ -56,19 +56,45 @@ for i,line in enumerate(sentences[:12],1):
                 time.sleep(4*(attempt+1))
         if not image_ok:
             print("AI image service unavailable; creating a designed fallback visual.")
-            from PIL import ImageDraw
+            from PIL import ImageDraw, ImageFont
+            import math
             fallback=Image.new("RGB",(768,1365))
             px=fallback.load()
+            palette=[(13,35,68),(34,24,72),(10,58,65),(62,29,48),(22,42,78)]
+            base=palette[(i-1)%len(palette)]
             for y in range(1365):
+                t=y/1365
                 for x in range(768):
-                    t=y/1365
-                    px[x,y]=(int(12+28*t),int(28+24*t),int(58+48*t))
-            draw=ImageDraw.Draw(fallback)
-            draw.ellipse((110,230,660,780),outline=(255,159,28),width=14)
-            draw.ellipse((190,310,580,700),outline=(255,247,232),width=5)
-            draw.rounded_rectangle((90,900,678,1080),radius=28,fill=(255,159,28))
-            draw.text((130,965),"SONEX AI REEL",fill=(15,31,55))
-            fallback.save(img,quality=92)
+                    glow=max(0,1-math.sqrt(((x-590)/850)**2+((y-260)/1100)**2))
+                    px[x,y]=(min(255,int(base[0]+28*t+25*glow)),min(255,int(base[1]+22*t+30*glow)),min(255,int(base[2]+35*t+42*glow)))
+            draw=ImageDraw.Draw(fallback,"RGBA")
+            cx=384+int(28*math.sin(i)); cy=470+int(20*math.cos(i))
+            for radius,width,alpha in [(285,12,190),(225,6,145),(160,3,110)]:
+                draw.ellipse((cx-radius,cy-radius,cx+radius,cy+radius),outline=(255,159,28,alpha),width=width)
+            for k in range(9):
+                angle=(i*0.42+k*math.tau/9)
+                x=cx+int(245*math.cos(angle)); y=cy+int(245*math.sin(angle))
+                draw.ellipse((x-7,y-7,x+7,y+7),fill=(255,247,232,220))
+            draw.rounded_rectangle((54,865,714,1215),radius=34,fill=(4,12,26,205),outline=(255,159,28,220),width=3)
+            try:
+                font_path="/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf" if lang in ("Hindi","Hinglish") else ("/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf" if lang=="Gujarati" else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+                font=ImageFont.truetype(font_path,39)
+                small=ImageFont.truetype(font_path,25)
+            except OSError:
+                font=ImageFont.load_default(); small=font
+            draw.text((88,905),"SONEX  /  AI REEL",font=small,fill=(255,177,65,255))
+            words=line.split()
+            wrapped=[]; current=""
+            for word in words:
+                trial=(current+" "+word).strip()
+                if draw.textbbox((0,0),trial,font=font)[2] > 585 and current:
+                    wrapped.append(current); current=word
+                else: current=trial
+            if current: wrapped.append(current)
+            for row,text_line in enumerate(wrapped[:5]):
+                draw.text((88,970+row*53),text_line,font=font,fill=(255,247,232,255),stroke_width=1,stroke_fill=(0,0,0,150))
+            draw.text((88,1160),f"SCENE {i:02d}",font=small,fill=(255,177,65,255))
+            fallback.save(img,quality=93)
     images.append(img)
     audio=out/f"voice-{i:02}.mp3"
     async def save(): await edge_tts.Communicate(line,selected_voice).save(str(audio))
@@ -87,7 +113,8 @@ for i,(line,d) in enumerate(zip(sentences[:12],durations),1):
 (out/"subtitles.srt").write_text("\n".join(subs),encoding="utf8")
 (out/"script.txt").write_text(topic+"\n\n"+"\n".join(sentences),encoding="utf8")
 w,h=(1080,1920) if aspect=="9:16" else (1920,1080)
-vf=f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},zoompan=z='min(zoom+0.0015,1.12)':d=1:s={w}x{h}:fps=30,subtitles=output/subtitles.srt:force_style='FontName=Noto Sans Devanagari,FontSize=18,Outline=2,Alignment=2,MarginV=100'"
+subtitle_font={"Hindi":"Noto Sans Devanagari","Hinglish":"Noto Sans Devanagari","Gujarati":"Noto Sans Gujarati","English":"DejaVu Sans"}.get(lang,"Noto Sans Devanagari")
+vf=f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},zoompan=z='min(zoom+0.0015,1.12)':d=1:s={w}x{h}:fps=30,subtitles=output/subtitles.srt:force_style='FontName={subtitle_font},FontSize=18,Outline=2,Alignment=2,MarginV=100'"
 video=out/"sonex-reel.mp4"
 run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(out/"frames.txt"),"-i",str(voice),"-vf",vf,"-map","0:v","-map","1:a","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-shortest",str(video)])
 Image.open(images[0]).convert("RGB").save(out/"thumbnail.png")
