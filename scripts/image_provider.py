@@ -71,9 +71,9 @@ def _pollinations(prompt: str, destination: Path, aspect: str, seed: int) -> boo
         + requests.utils.quote(prompt, safe="")
         + f"?width={width}&height={height}&seed={seed}&nologo=true"
     )
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            response = requests.get(url, timeout=(20, 180))
+            response = requests.get(url, timeout=(10, 35))
             response.raise_for_status()
             if _save_and_check(response.content, destination):
                 print("Image provider: Pollinations fallback")
@@ -81,7 +81,7 @@ def _pollinations(prompt: str, destination: Path, aspect: str, seed: int) -> boo
             raise RuntimeError("Provider returned an invalid or undersized image.")
         except Exception as exc:
             print(f"Pollinations image attempt {attempt + 1}/3 failed: {exc}")
-            time.sleep(4 * (attempt + 1))
+            time.sleep(3 * (attempt + 1))
     return False
 
 
