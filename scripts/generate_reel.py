@@ -40,7 +40,35 @@ for i,line in enumerate(sentences[:12],1):
     else:
         prompt=f"Create a visual for this social media reel. Overall creator prompt: {visual_style}. Scene: {line}. Colorful, expressive, coherent visuals, no text, no watermark"
         url="https://image.pollinations.ai/prompt/"+requests.utils.quote(prompt,safe="")+f"?width=768&height=1365&seed={700+i}&nologo=true"
-        response=requests.get(url,timeout=150); response.raise_for_status(); img.write_bytes(response.content); Image.open(img).verify()
+        image_ok=False
+        for attempt in range(3):
+            try:
+                response=requests.get(url,timeout=150)
+                response.raise_for_status()
+                img.write_bytes(response.content)
+                with Image.open(img) as check:
+                    check.verify()
+                image_ok=True
+                break
+            except Exception as exc:
+                print(f"AI image attempt {attempt+1}/3 failed: {exc}")
+                import time
+                time.sleep(4*(attempt+1))
+        if not image_ok:
+            print("AI image service unavailable; creating a designed fallback visual.")
+            from PIL import ImageDraw
+            fallback=Image.new("RGB",(768,1365))
+            px=fallback.load()
+            for y in range(1365):
+                for x in range(768):
+                    t=y/1365
+                    px[x,y]=(int(12+28*t),int(28+24*t),int(58+48*t))
+            draw=ImageDraw.Draw(fallback)
+            draw.ellipse((110,230,660,780),outline=(255,159,28),width=14)
+            draw.ellipse((190,310,580,700),outline=(255,247,232),width=5)
+            draw.rounded_rectangle((90,900,678,1080),radius=28,fill=(255,159,28))
+            draw.text((130,965),"SONEX AI REEL",fill=(15,31,55))
+            fallback.save(img,quality=92)
     images.append(img)
     audio=out/f"voice-{i:02}.mp3"
     async def save(): await edge_tts.Communicate(line,selected_voice).save(str(audio))
