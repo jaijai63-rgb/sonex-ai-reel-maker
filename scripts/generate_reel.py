@@ -27,6 +27,7 @@ for p in photo_paths:
     if not src.is_file(): raise FileNotFoundError(f"Uploaded photo not found: {p}")
     im=Image.open(src); im.verify(); user_images.append(src)
 images=[]; audios=[]; durations=[]
+default_visual="Indian cinematic 3D animated cartoon style"
 for i,line in enumerate(sentences[:12],1):
     img=out/f"scene-{i:02}.jpg"
     if user_images:
