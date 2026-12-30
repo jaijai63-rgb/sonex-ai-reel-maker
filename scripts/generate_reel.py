@@ -2,6 +2,7 @@ import os, re, subprocess, asyncio, requests, shutil
 from pathlib import Path
 from PIL import Image
 import edge_tts
+from image_provider import generate_image
 out=Path("output"); out.mkdir(exist_ok=True)
 topic=os.getenv("TOPIC","आज की कहानी"); story=os.getenv("STORY","").strip()
 kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16"); creative_prompt=os.getenv("PROMPT","").strip(); voice_gender=os.getenv("VOICE","female").lower()
@@ -38,22 +39,8 @@ for i,line in enumerate(sentences[:12],1):
         with Image.open(src) as photo:
             photo.convert("RGB").save(img,quality=94)
     else:
-        prompt=f"Create a premium cinematic keyframe for a professional social media film. Art direction: {visual_style}. Story topic: {topic}. Scene action: {line}. Use dramatic cinematic lighting, volumetric light, rich but controlled color grading, realistic depth, layered foreground and background, expressive subject, polished composition, subtle film grain, high detail, consistent visual identity across scenes. Vertical 9:16 composition with clear central subject and safe margins. No text, no letters, no logos, no watermark."
-        url="https://image.pollinations.ai/prompt/"+requests.utils.quote(prompt,safe="")+f"?width=768&height=1365&seed={700+i}&nologo=true"
-        image_ok=False
-        for attempt in range(3):
-            try:
-                response=requests.get(url,timeout=150)
-                response.raise_for_status()
-                img.write_bytes(response.content)
-                with Image.open(img) as check:
-                    check.verify()
-                image_ok=True
-                break
-            except Exception as exc:
-                print(f"AI image attempt {attempt+1}/3 failed: {exc}")
-                import time
-                time.sleep(4*(attempt+1))
+        prompt=f"Create a premium cinematic keyframe for a professional social media film. Art direction: {visual_style}. Story topic: {topic}. Scene action: {line}. Use dramatic cinematic lighting, volumetric light, rich but controlled color grading, realistic depth, layered foreground and background, expressive subject, polished composition, subtle film grain, high detail, consistent visual identity across scenes. {'Vertical 9:16' if aspect == '9:16' else 'Wide 16:9'} composition with clear central subject and safe margins. No text, no letters, no logos, no watermark."
+        image_ok=generate_image(prompt, img, aspect=aspect, seed=700+i)
         if not image_ok:
             print("AI image service unavailable; creating a designed fallback visual.")
             from PIL import ImageDraw, ImageFont
