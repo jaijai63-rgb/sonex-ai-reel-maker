@@ -5,8 +5,25 @@ import edge_tts
 out=Path("output"); out.mkdir(exist_ok=True)
 topic=os.getenv("TOPIC","आज की कहानी"); story=os.getenv("STORY","").strip()
 kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16")
-templates={"Story":"एक साधारण दिन ने उसकी जिंदगी बदल दी। उसने मुश्किलों का सामना किया और सफलता पाई।","Motivational":"हर बड़ी जीत एक छोटे कदम से शुरू होती है। लगातार मेहनत करते रहिए।","Kids":"एक प्यारे से गाँव में एक बच्चा रहता था। उसने एक नई सीख पाई।","News":"आज की खबर को समझने के लिए पहले तथ्यों की पुष्टि करें। अफवाह नहीं, सत्यापित जानकारी साझा करें।","Business":"हर बिजनेस ग्राहक की समस्या हल करता है। कम लागत से शुरुआत करें और भरोसा बनाएं।"}
-if not story: story=topic+"। "+templates.get(kind,templates["Story"])
+templates={"Story":"एक साधारण इंसान के जीवन में एक चुनौती आई। उसने हार मानने के बजाय एक छोटा कदम उठाया। रास्ते में मुश्किलें आईं, लेकिन उसने सीखते हुए आगे बढ़ना जारी रखा। आखिरकार उसकी मेहनत ने उसे नई उम्मीद और सफलता दी।","Motivational":"सपने तभी पूरे होते हैं जब हम आज से शुरुआत करते हैं। छोटी कोशिश भी बड़ा बदलाव ला सकती है। असफलता से सीखें और हर दिन आगे बढ़ें। खुद पर भरोसा रखें, आपकी मेहनत एक दिन रंग लाएगी।","Kids":"एक छोटे से गाँव में एक जिज्ञासु बच्चा रहता था। एक दिन उसे एक अनोखी चीज मिली। उसने समझदारी और दयालुता से समस्या हल की। उस दिन उसने सीखा कि ज्ञान और मदद करने का भाव सबसे बड़ा खजाना है।","News":"इस विषय पर जानकारी साझा करने से पहले विश्वसनीय स्रोतों से तथ्यों की पुष्टि जरूरी है। उपलब्ध जानकारी को सरल भाषा में समझें। अपुष्ट दावों और अफवाहों से बचें। नई जानकारी मिलने पर अपडेट करें।","Business":"हर सफल बिजनेस किसी ग्राहक की असली जरूरत समझने से शुरू होता है। पहले छोटे स्तर पर शुरुआत करें और ग्राहकों की प्रतिक्रिया सुनें। खर्च और कमाई का हिसाब रखें। भरोसेमंद सेवा दें और धीरे-धीरे आगे बढ़ें।"}
+if not story:
+    prompts={
+      "Hindi":"हिंदी में",
+      "English":"in English",
+      "Hinglish":"natural Hinglish (Hindi in Roman script)",
+      "Gujarati":"ગુજરાતીમાં"
+    }
+    prompt=f"Write an original, engaging short voiceover script for a 30-45 second social media reel. Topic: {topic}. Type: {kind}. Language: {prompts.get(lang,'Hindi में')}. Make it coherent with a strong opening hook, a clear middle, and a memorable ending. Use 6 to 8 short spoken sentences. Return only the script, no title, labels, markdown, or scene directions."
+    try:
+        response=requests.get("https://text.pollinations.ai/"+requests.utils.quote(prompt,safe=""),timeout=90)
+        response.raise_for_status()
+        generated=response.text.strip()
+        if len(generated)>80 and len(generated)<5000:
+            story=generated
+    except Exception as exc:
+        print("AI story service unavailable; using built-in fallback:",exc)
+    if not story:
+        story=topic+"। "+templates.get(kind,templates["Story"])
 sentences=[s.strip() for s in re.split(r'(?<=[.!?।])\s+',story) if s.strip()]
 sentences=(sentences or [topic])*3
 voices={"Hindi":"hi-IN-SwaraNeural","English":"en-US-AriaNeural","Hinglish":"hi-IN-MadhurNeural","Gujarati":"gu-IN-DhwaniNeural"}
