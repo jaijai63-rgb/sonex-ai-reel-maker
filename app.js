@@ -28,12 +28,13 @@ $("storyMode").addEventListener("change",()=>{$("storyLabel").hidden=$("storyMod
 $("reel").addEventListener("submit",async e=>{
  e.preventDefault();
  const files=[...$("photos").files];
- if(!files.length||files.length>5){$("status").textContent="1 से 5 फोटो चुनें।";return}
+ if(files.length>5){$("status").textContent="अधिकतम 5 फोटो चुनें।";return}
  if(files.some(f=>f.size>5*1024*1024)){$("status").textContent="हर फोटो 5 MB से छोटी होनी चाहिए।";return}
  const owner=$("owner").value.trim(),repo=$("repo").value.trim(),token=$("token").value.trim();
  $("submit").disabled=true;$("result").hidden=true;
  try{
-  $("status").textContent="फोटो GitHub पर अपलोड हो रही हैं…";const paths=[];
+  const paths=[];
+  if(files.length) $("status").textContent="फोटो GitHub पर अपलोड हो रही हैं…";
   for(let i=0;i<files.length;i++){
    const f=files[i],ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
    const path=`uploads/reel-${Date.now()}-${i}.${ext}`;
