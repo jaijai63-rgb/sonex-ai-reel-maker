@@ -38,7 +38,7 @@ for i,line in enumerate(sentences[:12],1):
         with Image.open(src) as photo:
             photo.convert("RGB").save(img,quality=94)
     else:
-        prompt=f"Create a visual for this social media reel. Overall creator prompt: {visual_style}. Scene: {line}. Colorful, expressive, coherent visuals, no text, no watermark"
+        prompt=f"Create a premium cinematic keyframe for a professional social media film. Art direction: {visual_style}. Story topic: {topic}. Scene action: {line}. Use dramatic cinematic lighting, volumetric light, rich but controlled color grading, realistic depth, layered foreground and background, expressive subject, polished composition, subtle film grain, high detail, consistent visual identity across scenes. Vertical 9:16 composition with clear central subject and safe margins. No text, no letters, no logos, no watermark."
         url="https://image.pollinations.ai/prompt/"+requests.utils.quote(prompt,safe="")+f"?width=768&height=1365&seed={700+i}&nologo=true"
         image_ok=False
         for attempt in range(3):
