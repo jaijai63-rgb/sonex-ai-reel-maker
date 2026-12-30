@@ -94,25 +94,26 @@ with (out/"audio.txt").open("w") as f:
 voice=out/"voice.mp3"; run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(out/"audio.txt"),"-c","copy",str(voice)])
 def ts(x):
     ms=round(x*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000); return f"{h:02}:{m:02}:{s:02},{ms:03}"
-w,h=(1080,1920) if aspect=="9:16" else (1920,1080)\ncur=0; subs=[]; ass_events=[]
+w,h=(1080,1920) if aspect=="9:16" else (1920,1080)
+cur=0; subs=[]; ass_events=[]
 def ass_time(x):
     total=round(x*100); hh,rem=divmod(total,360000); mm,rem=divmod(rem,6000); ss,cc=divmod(rem,100)
     return f"{hh}:{mm:02}:{ss:02}.{cc:02}"
 def ass_escape(value):
-    return value.replace("\\","\\\\").replace("{","\\{").replace("}","\\}").replace("\\n","\\N")
+    return value.replace("\\","\\\\").replace("{","\\{").replace("}","\\}").replace("\n","\\N")
 for i,(line,d) in enumerate(zip(sentences[:12],durations),1):
     subs.extend([str(i),f"{ts(cur)} --> {ts(cur+d)}",line,""])
     # Scale-pop + fade + slight upward movement gives each spoken line a kinetic entrance.
     start=ass_time(cur); end=ass_time(cur+d); text_line=ass_escape(line)
     ass_events.append(f"Dialogue: 0,{start},{end},Kinetic,,0,0,0,,{{\\an5\\pos({w//2},{int(h*.73)})\\fad(180,220)\\fscx72\\fscy72\\t(0,260,\\fscx100\\fscy100)\\blur0.4}}{text_line}")
     cur+=d
-(out/"subtitles.srt").write_text("\\n".join(subs),encoding="utf8")
+(out/"subtitles.srt").write_text("\n".join(subs),encoding="utf8")
 (out/"kinetic.ass").write_text(
-    "[Script Info]\\nScriptType: v4.00+\\nPlayResX: "+str(w)+"\\nPlayResY: "+str(h)+"\\nScaledBorderAndShadow: yes\\n\\n"
-    "[V4+ Styles]\\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\\n"
-    f"Style: Kinetic,{ {'Hindi':'Noto Sans Devanagari','Hinglish':'Noto Sans Devanagari','Gujarati':'Noto Sans Gujarati','English':'DejaVu Sans'}.get(lang,'Noto Sans Devanagari')},{int(h*.027)},&H00FFF7E8,&H000000FF,&H00101A2B,&H9904101A,-1,0,0,0,100,100,1,0,1,4,2,5,70,70,0,1\\n\\n"
-    "[Events]\\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\\n"+"\\n".join(ass_events)+"\\n",encoding="utf8")
-(out/"script.txt").write_text(topic+"\\n\\n"+"\\n".join(sentences),encoding="utf8")
+    "[Script Info]\nScriptType: v4.00+\nPlayResX: "+str(w)+"\nPlayResY: "+str(h)+"\nScaledBorderAndShadow: yes\n\n"
+    "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+    f"Style: Kinetic,{ {'Hindi':'Noto Sans Devanagari','Hinglish':'Noto Sans Devanagari','Gujarati':'Noto Sans Gujarati','English':'DejaVu Sans'}.get(lang,'Noto Sans Devanagari')},{int(h*.027)},&H00FFF7E8,&H000000FF,&H00101A2B,&H9904101A,-1,0,0,0,100,100,1,0,1,4,2,5,70,70,0,1\n\n"
+    "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"+"\n".join(ass_events)+"\n",encoding="utf8")
+(out/"script.txt").write_text(topic+"\n\n"+"\n".join(sentences),encoding="utf8")
 w,h=(1080,1920) if aspect=="9:16" else (1920,1080)
 vf=f"fps=30,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},zoompan=z='min(zoom+0.0018,1.14)':d=1:s={w}x{h}:fps=30,subtitles=output/kinetic.ass"
 video=out/"sonex-reel.mp4"
