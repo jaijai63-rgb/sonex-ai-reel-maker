@@ -30,6 +30,7 @@ for p in photo_paths:
     im=Image.open(src); im.verify(); user_images.append(src)
 images=[]; audios=[]; durations=[]
 default_visual="Indian cinematic 3D animated cartoon style"
+visual_style=creative_prompt if creative_prompt else default_visual
 for i,line in enumerate(sentences[:12],1):
     img=out/f"scene-{i:02}.jpg"
     if user_images:
@@ -37,7 +38,7 @@ for i,line in enumerate(sentences[:12],1):
         with Image.open(src) as photo:
             photo.convert("RGB").save(img,quality=94)
     else:
-        prompt=f"Create a visual for this social media reel. Overall creator prompt: {creative_prompt or \"Indian cinematic 3D animated cartoon style\"}. Scene: {line}. Colorful, expressive, coherent visuals, no text, no watermark"
+        prompt=f"Create a visual for this social media reel. Overall creator prompt: {visual_style}. Scene: {line}. Colorful, expressive, coherent visuals, no text, no watermark"
         url="https://image.pollinations.ai/prompt/"+requests.utils.quote(prompt,safe="")+f"?width=768&height=1365&seed={700+i}&nologo=true"
         response=requests.get(url,timeout=150); response.raise_for_status(); img.write_bytes(response.content); Image.open(img).verify()
     images.append(img)
