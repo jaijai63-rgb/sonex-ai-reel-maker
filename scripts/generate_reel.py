@@ -4,7 +4,7 @@ from PIL import Image
 import edge_tts
 out=Path("output"); out.mkdir(exist_ok=True)
 topic=os.getenv("TOPIC","आज की कहानी"); story=os.getenv("STORY","").strip()
-kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16"); creative_prompt=os.getenv("PROMPT","").strip()
+kind=os.getenv("KIND","Story"); lang=os.getenv("LANGUAGE","Hindi"); aspect=os.getenv("ASPECT","9:16"); creative_prompt=os.getenv("PROMPT","").strip(); voice_gender=os.getenv("VOICE","female").lower()
 photo_paths=[p.strip() for p in os.getenv("PHOTO_PATHS","").split(",") if p.strip()]
 templates={"Story":"एक साधारण इंसान के जीवन में एक चुनौती आई। उसने हार मानने के बजाय एक छोटा कदम उठाया। रास्ते में मुश्किलें आईं, लेकिन उसने सीखते हुए आगे बढ़ना जारी रखा। आखिरकार उसकी मेहनत ने उसे नई उम्मीद और सफलता दी।","Motivational":"सपने तभी पूरे होते हैं जब हम आज से शुरुआत करते हैं। छोटी कोशिश भी बड़ा बदलाव ला सकती है। असफलता से सीखें और हर दिन आगे बढ़ें। खुद पर भरोसा रखें, आपकी मेहनत एक दिन रंग लाएगी।","Kids":"एक छोटे से गाँव में एक जिज्ञासु बच्चा रहता था। एक दिन उसे एक अनोखी चीज मिली। उसने समझदारी और दयालुता से समस्या हल की। उस दिन उसने सीखा कि ज्ञान और मदद करने का भाव सबसे बड़ा खजाना है।","News":"इस विषय पर जानकारी साझा करने से पहले विश्वसनीय स्रोतों से तथ्यों की पुष्टि जरूरी है। उपलब्ध जानकारी को सरल भाषा में समझें। अपुष्ट दावों और अफवाहों से बचें। नई जानकारी मिलने पर अपडेट करें।","Business":"हर सफल बिजनेस किसी ग्राहक की असली जरूरत समझने से शुरू होता है। पहले छोटे स्तर पर शुरुआत करें और ग्राहकों की प्रतिक्रिया सुनें। खर्च और कमाई का हिसाब रखें। भरोसेमंद सेवा दें और धीरे-धीरे आगे बढ़ें।"}
 if not story:
@@ -18,7 +18,8 @@ if not story:
     if not story: story=topic+"। "+templates.get(kind,templates["Story"])
 sentences=[s.strip() for s in re.split(r'(?<=[.!?।])\s+',story) if s.strip()]
 sentences=(sentences or [topic])*3
-voices={"Hindi":"hi-IN-SwaraNeural","English":"en-US-AriaNeural","Hinglish":"hi-IN-MadhurNeural","Gujarati":"gu-IN-DhwaniNeural"}
+voices={"Hindi":{"female":"hi-IN-SwaraNeural","male":"hi-IN-MadhurNeural"},"English":{"female":"en-US-AriaNeural","male":"en-US-GuyNeural"},"Hinglish":{"female":"hi-IN-SwaraNeural","male":"hi-IN-MadhurNeural"},"Gujarati":{"female":"gu-IN-DhwaniNeural","male":"gu-IN-NiranjanNeural"}}
+selected_voice=voices.get(lang,voices["Hindi"]).get(voice_gender,voices.get(lang,voices["Hindi"])["female"])
 def run(cmd): subprocess.run(cmd,check=True)
 def duration(p): return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(p)]).decode().strip())
 user_images=[]
@@ -40,7 +41,7 @@ for i,line in enumerate(sentences[:12],1):
         response=requests.get(url,timeout=150); response.raise_for_status(); img.write_bytes(response.content); Image.open(img).verify()
     images.append(img)
     audio=out/f"voice-{i:02}.mp3"
-    async def save(): await edge_tts.Communicate(line,voices.get(lang,"hi-IN-SwaraNeural")).save(str(audio))
+    async def save(): await edge_tts.Communicate(line,selected_voice).save(str(audio))
     asyncio.run(save()); audios.append(audio); durations.append(duration(audio))
 with (out/"frames.txt").open("w") as f:
     for im,d in zip(images,durations): f.write(f"file '{im.resolve()}'\nduration {d:.3f}\n")
