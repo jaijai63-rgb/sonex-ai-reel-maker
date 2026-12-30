@@ -57,7 +57,11 @@ jobs:
           PHOTO_PATHS: ${{ steps.request.outputs.photo_paths }}
           PROMPT: ${{ steps.request.outputs.prompt }}
           VOICE: ${{ steps.request.outputs.voice }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_IMAGE_MODEL: gemini-3.1-flash-image
         run: python scripts/generate_reel.py
+      - name: Validate complete MP4
+        run: python scripts/validate_reel.py
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
